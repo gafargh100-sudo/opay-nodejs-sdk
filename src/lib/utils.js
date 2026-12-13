@@ -4,9 +4,7 @@ const forEach = require('lodash.foreach');
 const crypto = require('crypto');
 
 const sortObjectAlphabetically = (map) => {
-  const keys = sortBy(getKeys(map), (a) => {
-    return a;
-  });
+  const keys = sortBy(getKeys(map), (a) => a);
   const newmap = {};
   forEach(keys, (k) => {
     newmap[k] = map[k];
@@ -14,13 +12,25 @@ const sortObjectAlphabetically = (map) => {
   return newmap;
 };
 
-const pluckDeep = (obj, key) => key.split('.').reduce((accum, item) => accum[item], obj);
+const getDeep = (obj, key) =>
+  key.split('.').reduce((value, part) => {
+    if (value === null || value === undefined || typeof value !== 'object') {
+      return undefined;
+    }
+    return value[part];
+  }, obj);
 
 const setDeep = (obj, key, value) => {
-  var i;
-  key = key.split('.');
-  for (i = 0; i < key.length - 1; i++) obj = obj[key[i]];
-  obj[key[i]] = value;
+  const parts = key.split('.');
+  let target = obj;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const part = parts[i];
+    if (!target[part] || typeof target[part] !== 'object' || Array.isArray(target[part])) {
+      target[part] = {};
+    }
+    target = target[part];
+  }
+  target[parts[parts.length - 1]] = value;
 };
 
 const generatePrivateKey = (key, data) => {
@@ -43,33 +53,25 @@ const checkTypeName = (target, type) => {
 
 const isTypeOf = (value, type) => {
   let result = false;
-
   type = type || [];
 
   if (typeof type === 'object') {
-    if (typeof type.length !== 'number') {
-      return result;
-    }
-
+    if (typeof type.length !== 'number') return result;
     let bitPiece = 0;
     type = [].slice.call(type);
-
     type.forEach((_type) => {
       if (typeof _type === 'function') {
         _type = (_type.name || _type.displayName).toLowerCase();
       }
       bitPiece |= 1 * checkTypeName(value, _type);
     });
-
     result = !!bitPiece;
   } else {
     if (typeof type === 'function') {
       type = (type.name || type.displayName).toLowerCase();
     }
-
     result = checkTypeName(value, type);
   }
-
   return result;
 };
 
@@ -78,33 +80,31 @@ const isNullOrUndefined = (value) => {
 };
 
 const getClientBody = (config, inputs) => {
-  let body = {};
-  let inputValues = {};
+  const body = {};
 
-  for (var input in config.body) {
-    if (config.body.hasOwnProperty(input)) {
-      let key = input.replace('$', '');
-      let value = pluckDeep(inputs, key);
-      let type = config.body[input];
-      let required = false;
+  for (const input in config.body) {
+    if (!Object.prototype.hasOwnProperty.call(config.body, input)) continue;
 
-      if (input.indexOf('$') + 1 === input.length) {
-        required = true;
-      }
+    const key = input.replace(/\$$/, '');
+    const value = getDeep(inputs, key);
+    const type = config.body[input];
+    const required = input.endsWith('$');
 
-      if ((isNullOrUndefined(value) || value === '') && required) {
+    if (isNullOrUndefined(value) || value === '') {
+      if (required) {
         throw new Error(`Param: ${key} is required but not provided; please provide as needed`);
-      } else {
-        setDeep(body, key, isTypeOf(value, type) ? value : null);
-        if (body[key] === null) {
-          throw new Error(`Key: "${key}" is not of type ${type.name || type}; please provided as needed`);
-        }
       }
+      continue;
     }
+
+    if (!isTypeOf(value, type)) {
+      throw new Error(`Key: "${key}" is not of type ${type.name || type}; please provide a valid value`);
+    }
+
+    setDeep(body, key, value);
   }
 
-  inputValues = JSON.stringify(body);
-  return inputValues;
+  return JSON.stringify(body);
 };
 
 module.exports = {
