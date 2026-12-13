@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
-const OPay = require('../src/OPay');
+const OPay = require('..');
 const transfers = require('../src/apis/transfers');
 const { getClientBody } = require('../src/lib/utils');
 
