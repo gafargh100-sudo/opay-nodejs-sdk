@@ -234,13 +234,21 @@ const sortObjectAlphabetically = (map) => {
   return newmap;
 };
 
-const pluckDeep = (obj, key) => key.split('.').reduce((accum, item) => accum[item], obj);
+const getDeep = (obj, key) =>
+  key.split('.').reduce((value, part) => {
+    if (value === null || value === undefined || typeof value !== 'object') return undefined;
+    return value[part];
+  }, obj);
 
 const setDeep = (obj, key, value) => {
-  var i;
-  key = key.split('.');
-  for (i = 0; i < key.length - 1; i++) obj = obj[key[i]];
-  obj[key[i]] = value;
+  const parts = key.split('.');
+  let target = obj;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const part = parts[i];
+    if (!target[part] || typeof target[part] !== 'object' || Array.isArray(target[part])) target[part] = {};
+    target = target[part];
+  }
+  target[parts[parts.length - 1]] = value;
 };
 
 const generatePrivateKey = (key, data) => {
@@ -298,33 +306,23 @@ const isNullOrUndefined = (value) => {
 };
 
 const getClientBody = (config, inputs) => {
-  let body = {};
-  let inputValues = {};
-
-  for (var input in config.body) {
-    if (config.body.hasOwnProperty(input)) {
-      let key = input.replace('$', '');
-      let value = pluckDeep(inputs, key);
-      let type = config.body[input];
-      let required = false;
-
-      if (input.indexOf('$') + 1 === input.length) {
-        required = true;
-      }
-
-      if ((isNullOrUndefined(value) || value === '') && required) {
-        throw new Error(`Param: ${key} is required but not provided; please provide as needed`);
-      } else {
-        setDeep(body, key, isTypeOf(value, type) ? value : null);
-        if (body[key] === null) {
-          throw new Error(`Key: "${key}" is not of type ${type.name || type}; please provided as needed`);
-        }
-      }
+  const body = {};
+  for (const input in config.body) {
+    if (!Object.prototype.hasOwnProperty.call(config.body, input)) continue;
+    const key = input.replace(/\\$$/, '');
+    const value = getDeep(inputs, key);
+    const type = config.body[input];
+    const required = input.endsWith('$');
+    if (isNullOrUndefined(value) || value === '') {
+      if (required) throw new Error(`Param: ${key} is required but not provided; please provide as needed`);
+      continue;
     }
+    if (!isTypeOf(value, type)) {
+      throw new Error(`Key: "${key}" is not of type ${type.name || type}; please provide a valid value`);
+    }
+    setDeep(body, key, value);
   }
-
-  inputValues = JSON.stringify(body);
-  return inputValues;
+  return JSON.stringify(body);
 };
 
 var utils = {
@@ -347,38 +345,24 @@ const isEmpty = (value, defined) => {
 };
 
 const createApiFunction = (config) => {
-  let customConfig = { headers: {} };
   return function (params = {}) {
+    const customConfig = { headers: {} };
     let payload = false;
     let inputs = {};
-
     if (config.body !== null) {
-      if (config.default_body) {
-        inputs = Object.assign({}, config.default_body, params);
-      } else {
-        inputs = Object.assign({}, params);
-      }
-
-      if (!(params instanceof Object)) {
-        throw new TypeError('Argument: [ params(s) ] Should Be An Object Literal');
-      }
-
+      inputs = config.default_body ? Object.assign({}, config.default_body, params) : Object.assign({}, params);
+      if (!(params instanceof Object)) throw new TypeError('Argument: [ params(s) ] Should Be An Object Literal');
       if (!isEmpty(inputs, true)) {
         const body = getClientBody$1(config, alphabetizeObjectKeys__default['default'](inputs));
-        payload = alphabetizeObjectKeys__default['default'](body);
+        payload = JSON.stringify(alphabetizeObjectKeys__default['default'](JSON.parse(body)));
       } else {
         throw new TypeError('Argument: [ params(s) ] Not Meant To Be Empty!');
       }
     }
-
-    if (payload === false) {
-      payload = '{}';
-    }
-
+    if (payload === false) payload = '{}';
     if (config.authorization === 'SIGNATURE') {
       customConfig.headers.Authorization = `Bearer ${generatePrivateKey$1(this.privateKey, JSON.parse(payload))}`;
     }
-
     customConfig.body = payload;
     return this.httpClient[config.method](config.path, customConfig);
   };
@@ -451,7 +435,7 @@ for (let endpoint in endpoints) {
 
 var OPay_1 = OPay;
 
-OPay_1.prototype.version = '1.0.2';
+OPay_1.prototype.version = '1.0.3';
 
 var opayNodejsSdk = OPay_1;
 
