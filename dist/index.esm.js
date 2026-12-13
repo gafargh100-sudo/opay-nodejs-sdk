@@ -295,7 +295,7 @@ const getClientBody = (config, inputs) => {
   const body = {};
   for (const input in config.body) {
     if (!Object.prototype.hasOwnProperty.call(config.body, input)) continue;
-    const key = input.replace(/\\$$/, '');
+    const key = input.replace(/\$/, '');
     const value = getDeep(inputs, key);
     const type = config.body[input];
     const required = input.endsWith('$');
