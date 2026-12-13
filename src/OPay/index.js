@@ -23,8 +23,8 @@ const isEmpty = (value, defined) => {
 };
 
 const createApiFunction = (config) => {
-  let customConfig = { headers: {} };
   return function (params = {}) {
+    const customConfig = { headers: {} };
     let payload = false;
     let inputs = {};
 
@@ -41,7 +41,10 @@ const createApiFunction = (config) => {
 
       if (!isEmpty(inputs, true)) {
         const body = getClientBody(config, alphabetizeObjectKeys(inputs));
-        payload = alphabetizeObjectKeys(body);
+        // getClientBody returns JSON text. Parse it before sorting; passing the
+        // string directly to alphabetizeObjectKeys sorts character indexes,
+        // not the request object's keys.
+        payload = JSON.stringify(alphabetizeObjectKeys(JSON.parse(body)));
       } else {
         throw new TypeError('Argument: [ params(s) ] Not Meant To Be Empty!');
       }
@@ -120,7 +123,7 @@ class OPay {
 }
 
 for (let endpoint in endpoints) {
-  if (endpoints.hasOwnProperty(endpoint)) {
+  if (Object.prototype.hasOwnProperty.call(endpoints, endpoint)) {
     OPay.prototype[endpoint] = createApiFunction(endpoints[endpoint]);
   }
 }
