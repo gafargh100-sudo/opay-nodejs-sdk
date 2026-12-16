@@ -4,7 +4,7 @@ This package is a community-maintained Node.js client for an older OPay Cashier 
 
 ## Important compatibility and security warning
 
-The code currently targets the legacy `https://cashierapi.opayweb.com/api/v3/` host and creates request signatures using HMAC-SHA512. OPay's currently accessible official API documentation describes a different base host (`https://payapi.opayweb.com`) and an RSA-based encryption/signature flow. These are not interchangeable protocols.
+The code currently targets the legacy `https://cashierapi.opayweb.com/api/v3/` host and creates request signatures using HMAC-SHA512. The currently accessible official OPay Offline API documentation describes `https://payapi.opayweb.com` and an RSA-based encrypted request/response flow. OPay documents multiple integration products, so these may be different products rather than a direct version change; the merchant account's assigned integration guide must decide compatibility. See [OPay API Basics](https://documentation.opayweb.com/doc/offline/api-basics.html), [Authentication](https://documentation.opayweb.com/doc/offline/authentication.html) and [POS Integration](https://documentation.opayweb.com/doc/offline/pos-api.html).
 
 Before using this package for any live transaction, obtain written confirmation from OPay that your merchant account is provisioned for this legacy API v3 integration and that the configured production endpoint is correct. Do not assume that this package is compatible with the current OPay API simply because the package installs or builds.
 
