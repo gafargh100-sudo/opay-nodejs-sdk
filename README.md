@@ -1,92 +1,63 @@
-# OPay NodeJS SDK
+# OPay Node.js SDK (legacy cashier API)
 
-This NodeJS SDK makes it easy to integrate your applications & interact with the [OPay](https://opayweb.com) APIs.
+This package is a community-maintained Node.js client for an older OPay Cashier API v3 integration. It is not an official OPay SDK.
 
-## Introduction
+## Important compatibility and security warning
 
-To view OPay's API documentation, please [click here](https://documentation.opayweb.com).
+The code currently targets the legacy `https://cashierapi.opayweb.com/api/v3/` host and creates request signatures using HMAC-SHA512. OPay's currently accessible official API documentation describes a different base host (`https://payapi.opayweb.com`) and an RSA-based encryption/signature flow. These are not interchangeable protocols.
 
-Please note that you will need your public key, private/secret key and your merchantId. Please visit OPay's API documentation for more information on how to get this.
+Before using this package for any live transaction, obtain written confirmation from OPay that your merchant account is provisioned for this legacy API v3 integration and that the configured production endpoint is correct. Do not assume that this package is compatible with the current OPay API simply because the package installs or builds.
 
-## OPay Services exposed
+The historical sandbox hostname used by this repository was configured over plain HTTP and could not be resolved during this review. That insecure default has been removed. Sandbox mode now refuses to start unless `OPAY_SANDBOX_BASE_URL` is explicitly set to an HTTPS endpoint supplied by OPay.
 
-#### Checkout (Collect payment):
+## Installation
 
-- Initializing a Transaction
-- Checking status of a Transaction
-- Closing a transaction
-
-#### Transfers (Send money):
-
-- Transfer to User Wallet
-- Transfer to Merchant Wallet
-- Transfer to Bank
-- Wallet Transfer Status
-- Get list of Banks
-- Get list of Countries
-- Bank Transfer Status
-
-#### Inquiry (Check balance, Validate User/Merchant & Bank Account Number)
-
-- Validate OPay User
-- Validate OPay Merchant
-- Query Balance
-- Validate Bank Account Number
-
-## Getting Started
-
-### Installing SDK
-
-`npm install opay`
-
-### Setup & Usage
-
-```javascript
-const OPay = require('opay-node');
-
-const public_key = "OPAYPUB16057006237420.047574601637614955";
-const secret_key = "";
-const environment = process.env.NODE_ENV;
-const merchantId = "256620111818015";
-
-const opay = new OPay(public_key,"", merchantId, environment);
-
-//Initialize transaction
-const initializeTransaction = () => {
-	try {
-		const { body } = await opay.initializeTransaction({
-			reference: "test_20191123132233",
-		    mchShortName: "Jerry's shop",
-		    productName: "Apple AirPods Pro",
-		    productDesc: "The best wireless earphone in history",
-		    userPhone: "+2349876543210",
-		    userRequestIp: "123.123.123.123",
-		    amount: "100",
-		    callbackUrl: "https://you.domain.com/callbackUrl",
-		    returnUrl: "https://you.domain.com/returnUrl",
-		    expireAt: "10"
-		});
-	// do something with body
-	}catch(e){
-		// do something with error
-	}
-}
-
-// List of banks
-const bankList = () => {
-	try{
-		const { body } = await opay.getBanks();
-		// do something with body
-	} catch(e) {
-		// do something with error
-	}
-}
+```bash
+npm install opay-node
 ```
 
-# Contributions
+## Configuration
 
-This project is open-sourced, thus we encourage other developers to contribute and help improve it. To get started please:
+Never hard-code your private key, public key or merchant ID in source code. Load credentials from a secret manager or protected environment variables:
 
-1. Fork this repo
-2. Create your feature branch (`git checkout -b your-feature-branch`)
-3. Off you go!
+```js
+const OPay = require('opay-node');
+
+const opay = new OPay(
+  process.env.OPAY_PUBLIC_KEY,
+  process.env.OPAY_PRIVATE_KEY,
+  process.env.OPAY_MERCHANT_ID,
+  process.env.OPAY_ENVIRONMENT || 'production'
+);
+```
+
+For sandbox testing, set an HTTPS sandbox URL explicitly:
+
+```bash
+export OPAY_ENVIRONMENT=development
+export OPAY_SANDBOX_BASE_URL='https://SANDBOX-HOST-PROVIDED-BY-OPAY/api/v3/'
+```
+
+Do not replace the placeholder with an unverified hostname. If OPay does not provide a supported HTTPS sandbox URL for this legacy API, do not use sandbox mode.
+
+## Available methods
+
+The SDK exposes legacy checkout, inquiry and transfer methods, including transaction initialization/status, bank and country lookup, wallet transfers and bank transfers. Review each method's request schema against your current merchant integration guide before use.
+
+## Development
+
+```bash
+npm install
+npm test
+npm run build
+```
+
+CI tests payload helpers and verifies sandbox transport configuration on Node.js 20 and 22.
+
+## Release limitations
+
+- No current OPay certification or compatibility statement is available in this repository.
+- No live payment or transfer has been executed as part of these checks.
+- The SDK's current API protocol must be compared with the merchant's current OPay integration guide before release.
+- This project has no committed npm lockfile yet; CI installs the package manifest without a frozen lockfile.
+- Treat the SDK as an experimental legacy adapter until the endpoint, cryptographic protocol, error handling and webhook verification have been independently reviewed.
