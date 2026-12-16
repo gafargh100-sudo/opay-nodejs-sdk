@@ -1,33 +1,28 @@
-name: OPay SDK build
+name: OPay SDK checks
 on:
   push:
     branches: [master]
   pull_request:
     branches: [master]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
   group: opay-sdk-ci-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
-  build:
+  build-and-test:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         node-version: [20, 22]
     steps:
-      - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ matrix.node-version }}
-      - name: Install dependencies (repository has no lockfile yet)
+      - name: Install dependencies (repository has no lockfile)
         run: npm install --no-audit --no-fund
-      - name: Build distributable bundles
-        run: npm run build
+      - run: npm test
+      - run: npm run build
