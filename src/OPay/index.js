@@ -78,15 +78,23 @@ class OPay {
     };
 
     const configuredSandbox = process.env.OPAY_SANDBOX_BASE_URL;
-    if (sandboxEnvironment && (!configuredSandbox || !/^https:\/\//i.test(configuredSandbox))) {
-      throw new Error('Sandbox requests are disabled unless OPAY_SANDBOX_BASE_URL is configured with an HTTPS URL supplied by OPay.');
+    let selectedBaseUrl = this.base_url.production;
+    if (sandboxEnvironment) {
+      let parsedSandbox;
+      try {
+        parsedSandbox = new URL(configuredSandbox);
+      } catch {
+        throw new Error('Sandbox requests are disabled unless OPAY_SANDBOX_BASE_URL is a valid HTTPS URL supplied by OPay.');
+      }
+      if (parsedSandbox.protocol !== 'https:' || !parsedSandbox.hostname ||
+          parsedSandbox.username || parsedSandbox.password) {
+        throw new Error('Sandbox requests require a valid HTTPS endpoint without embedded credentials.');
+      }
+      selectedBaseUrl = parsedSandbox.toString().replace(/\/?$/, '/');
     }
     if (!sandboxEnvironment && !productionEnvironment) {
       throw new Error('Environment must be development, local, dev, sandbox, production or prod.');
     }
-    const selectedBaseUrl = sandboxEnvironment
-      ? configuredSandbox.replace(/\/?$/, '/')
-      : this.base_url.production;
 
     this.httpClientOptions = {
       prefixUrl: selectedBaseUrl,
