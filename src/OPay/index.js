@@ -69,16 +69,27 @@ OPayError.prototype = Error.prototype;
 
 class OPay {
   constructor(publicKey, privateKey, merchantID, appEnv = 'development') {
-    const environment = /^(?:development|local|dev)$/;
+    const sandboxEnvironment = /^(?:development|local|dev|sandbox)$/i.test(appEnv);
+    const productionEnvironment = /^(?:production|prod)$/i.test(appEnv);
     this.privateKey = privateKey;
 
     this.base_url = {
-      sandbox: 'http://sandbox-cashierapi.opayweb.com/api/v3/',
       production: 'https://cashierapi.opayweb.com/api/v3/',
     };
 
+    const configuredSandbox = process.env.OPAY_SANDBOX_BASE_URL;
+    if (sandboxEnvironment && (!configuredSandbox || !/^https:\/\//i.test(configuredSandbox))) {
+      throw new Error('Sandbox requests are disabled unless OPAY_SANDBOX_BASE_URL is configured with an HTTPS URL supplied by OPay.');
+    }
+    if (!sandboxEnvironment && !productionEnvironment) {
+      throw new Error('Environment must be development, local, dev, sandbox, production or prod.');
+    }
+    const selectedBaseUrl = sandboxEnvironment
+      ? configuredSandbox.replace(/\/?$/, '/')
+      : this.base_url.production;
+
     this.httpClientOptions = {
-      prefixUrl: environment.test(appEnv) ? this.base_url.sandbox : this.base_url.production,
+      prefixUrl: selectedBaseUrl,
       headers: {
         'Cache-Control': 'no-cache',
         'Content-Type': 'application/json',
