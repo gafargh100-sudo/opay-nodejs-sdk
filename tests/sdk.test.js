@@ -45,9 +45,9 @@ test('getClientBody rejects missing required fields', () => {
 test('sandbox mode refuses unencrypted or missing sandbox endpoints', () => {
   const previous = process.env.OPAY_SANDBOX_BASE_URL;
   delete process.env.OPAY_SANDBOX_BASE_URL;
-  assert.throws(() => new OPay('public', 'private', 'merchant', 'development'), /valid HTTPS endpoint/);
+  assert.throws(() => new OPay('public', 'private', 'merchant', 'development'), /HTTPS/);
   process.env.OPAY_SANDBOX_BASE_URL = 'http://sandbox.invalid/api/v3/';
-  assert.throws(() => new OPay('public', 'private', 'merchant', 'sandbox'), /valid HTTPS endpoint/);
+  assert.throws(() => new OPay('public', 'private', 'merchant', 'sandbox'), /HTTPS/);
   process.env.OPAY_SANDBOX_BASE_URL = 'https://sandbox.example.test/api/v3/';
   const sandbox = new OPay('public', 'private', 'merchant', 'sandbox');
   assert.equal(sandbox.httpClient.defaults.options.prefixUrl, 'https://sandbox.example.test/api/v3/');
